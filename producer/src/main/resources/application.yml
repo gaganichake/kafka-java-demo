@@ -1,0 +1,27 @@
+# YAML configuration file for the producer application
+server:
+    port: 8080
+spring:
+    application:
+        name: producer
+        profiles:
+            active: dev
+        description: Producer application for sending messages to Kafka
+        version: 1.0.0
+    kafka:
+        producer:
+            bootstrap-servers: localhost:19092, localhost:29092, localhost:39092
+            # Producer deserialization configuration
+            key-serializer: org.apache.kafka.common.serialization.StringSerializer
+            value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+            # Transactional
+            enable-idempotence: true # Prevents duplicate network retries from polluting partitions, ensure exactly-once delivery, already enabled if transaction processing is configured.
+            max.in.flight.requests.per.connection: 1 # Ensures data doesn't get out of order during retries. Kafka allows up to 5 with idempotence enabled, but 1 is safest for absolute strict order.
+            acks: all # Wait for acknowledgment from all replicas before considering the message sent
+            retries: 3
+            properties: # additional properties
+                # JsonSerializer
+                spring.json.trusted.packages: "*"
+                spring.json.value.default.type: com.fasterxml.jackson.databind.JsonNode
+                transaction.timeout.ms: 60000 # 1 minute
+

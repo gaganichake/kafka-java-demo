@@ -1,0 +1,63 @@
+spring:
+  application:
+    version: 1.0.0
+  kafka:
+    topic:
+      name: test-topic
+    # Consumer factory configuration
+    consumer:
+      bootstrap-servers: localhost:9092 # For non-docker single node.
+      # Consumer deserialization configuration
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      # Consumer reading behavior
+      auto-offset-reset: earliest # Start reading from the earliest offset if no offset is found for the consumer group ("latest" is the default behavior - production use case)
+      enable-auto-commit: false # Disable auto-commit of offsets to allow manual control over offset commits (exactly-once processing semantics - PART-1)
+      isolation-level: read_committed # Ensure that the consumer only reads committed messages (exactly-once processing semantics - PART-2)
+      # Consumer group management
+      # Consumers within the exact same consumer group will NOT receive a copy of the same message. Instead, it will be one copy of the message per consumer group.
+      group-id: group-A # default consumer group ID for coordinating consumption across multiple instances
+      client-id: A1
+      properties: # additional properties
+      # Control polling rate
+        max.poll.records: 1000 # Limit the number of records returned in a single poll to control processing load
+        max.poll.interval.ms: 1200000 # Increase the maximum time between polls to allow for longer processing times (default is 300000 ms). Prevents consumer from being considered dead if processing takes longer than expected.
+        fetch.min.bytes: 1024 # Minimum bytes to fetch in a single poll (default is 1 byte)
+        fetch.max.wait.ms: 500 # Maximum wait time for fetching records (default is 500 ms)
+        # Consumer rebalancing configuration
+        session.timeout.ms: 10000 # Time to wait for a heartbeat from the consumer before considering it dead (default is 10000 ms). Prevents blocking.
+        heartbeat.interval.ms: 3000 # Interval between heartbeats sent to the broker to indicate that the consumer is alive (default is 3000 ms). Ensures active status.
+        # JsonDeserializer
+        spring.json.trusted.packages: "*"
+        spring.json.value.default.type: com.fasterxml.jackson.databind.JsonNode
+      # Spring Kafka listener container factory configuration
+    listener:
+      concurrency: 3 # Assuming minimum 3 partitions exist, set initial number of concurrent threads to process messages (What concurrency you need?: 1 thread per partition * 3 partitions * 3 containers from same consumer group id = 9 consumers can handle 9 partitions.)
+      ack-mode: manual # Set acknowledgment mode to manual to allow explicit control over offset commits
+    producer:
+      bootstrap-servers: localhost:9092 # For non-docker single node.
+      # Producer deserialization configuration
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # Transactional
+      enable-idempotence: true # Prevents duplicate network retries from polluting partitions, ensure exactly-once delivery, already enabled if transaction processing is configured.
+      max.in.flight.requests.per.connection: 1 # Ensures data doesn't get out of order during retries. Kafka allows up to 5 with idempotence enabled, but 1 is safest for absolute strict order.
+      acks: all # Wait for acknowledgment from all replicas before considering the message sent
+      retries: 3
+      properties:
+        # JsonSerializer
+        spring.json.trusted.packages: "*"
+        spring.json.value.default.type: com.fasterxml.jackson.databind.JsonNode
+        transaction.timeout.ms: 60000 # 1 minute
+#      retry:
+#        enabled: true # Enable retry mechanism for message processing failures
+#        max-attempts: 5 # Maximum number of retry attempts before giving up
+#        backoff:
+#          initial-interval: 1000 # Initial interval between retries (in milliseconds)
+#          multiplier: 2.0 # Multiplier to increase the interval between retries exponentially
+#          max-interval: 10000 # Maximum interval between retries (in milliseconds)
+  data:
+    redis:
+      host: localhost
+      port: 6379
+

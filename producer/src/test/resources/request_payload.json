@@ -1,0 +1,32 @@
+{
+  "reservationId": 77777,
+  "eventId": 40001,
+  "name": {
+    "firstName": "John",
+      "lastName": "Doe"
+  },
+  "address": {
+    "line_1": "123 Main St",
+    "line_2": "",
+    "city": "Anytown",
+    "stateCode": "CA",
+    "zipCode": "12345",
+    "countryCode": "USA"
+  },
+  "email": "john.doe@example.com",
+  "phone": "+1234567890",
+  "sites": [
+    {
+      "site": "N90",
+      "date": "2027-01-01",
+      "startTime": 897908709,
+      "endTime": 897908709
+    },
+    {
+    "site": "S85",
+    "date": "2027-01-01",
+    "startTime": 897908709,
+    "endTime": 897908709
+    }
+  ]
+}

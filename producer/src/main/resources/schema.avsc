@@ -1,0 +1,82 @@
+{
+  "type": "record",
+  "name": "Reservation",
+  "namespace": "demo.kafka.models",
+  "doc": "An event reservation record",
+  "version": "1.0",
+    "fields": [
+    {
+      "name": "reservationId",
+      "type": "int"
+    },
+    {
+      "name": "eventId",
+      "type": "int"
+    },
+    {
+      "name": "name",
+      "type": {
+        "type": "record",
+        "name": "Name",
+        "fields": [
+          {"name": "firstName", "type": "string"},
+          {"name": "middleName", "type": ["null", "string"], "default": null},
+          {"name": "lastName", "type": "string"}
+        ]
+      }
+    },
+    {
+      "name": "address",
+      "type": {
+        "type": "record",
+        "name": "Address",
+        "fields": [
+          {"name": "line_1", "type": "string"},
+          {"name": "line_2", "type": ["null", "string"], "default": null},
+          {"name": "city", "type": "string"},
+          {"name": "stateCode", "type": "string"},
+          {"name": "zipCode", "type": "string"},
+          {"name": "countryCode", "type": "string"}
+        ]
+      }
+    },
+    {
+      "name": "email",
+      "type": {
+        "type": "record",
+        "name": "Email",
+        "fields": [
+          {"name": "email", "type": "string"}
+        ]
+      }
+    },
+    {
+      "name": "phone",
+      "type": {
+        "type": "record",
+        "name": "Phone",
+        "fields": [
+          {"name": "phone", "type": "string"}
+        ]
+      }
+    },
+    {
+      "name": "sites",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "Site",
+          "fields": [
+            {"name": "site", "type": "string"},
+            {"name": "date", "type": "string"},
+            {"name": "startTime", "type": "long"},
+            {"name": "endTime", "type": "long"}
+          ]
+        }
+      }
+    }
+  ]
+}
+
+
