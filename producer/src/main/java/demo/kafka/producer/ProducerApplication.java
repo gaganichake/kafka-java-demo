@@ -1,7 +1,6 @@
 package demo.kafka.producer;
 
 import demo.kafka.producer.service.MessageProducer;
-import demo.kafka.producer.util.Conversion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -9,7 +8,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
 import java.util.Random;
-import java.util.UUID;
 
 @SpringBootApplication
 public class ProducerApplication {
