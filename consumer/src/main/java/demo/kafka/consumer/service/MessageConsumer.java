@@ -185,8 +185,8 @@ public class MessageConsumer {
 
     private void processAndJoin(ConsumerRecord<String, JsonNode> record) {
         // Your core business logic goes here
-        String key = record.key();
-        JsonNode payload = record.value();
+//        String key = record.key();
+//        JsonNode payload = record.value();
 
         // Both topics (reservations and payments) must have
         // equal number of partitions, same partition key, same consumer group id
