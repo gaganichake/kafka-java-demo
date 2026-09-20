@@ -8,8 +8,8 @@ public class ErrorMessage {
     // Shared ObjectMapper instance for better performance
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private String id;
-    private String message;
+    private final String id;
+    private final String message;
 
     public ErrorMessage(String id, String message) {
         this.id = id;

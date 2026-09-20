@@ -98,7 +98,7 @@ public class MessageConsumer {
             // Simulate a downstream service call that may fail
             processMessage(record, acknowledgment);
             return true;
-        }, throwable -> {;
+        }, throwable -> {
             // Handle the failure case
             log.error("Message processing failed. Sending to DLQ - {}", record.value(), throwable);
             sendToDLQ(record, acknowledgment);

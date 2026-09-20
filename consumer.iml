@@ -11,7 +11,7 @@
       <excludeFolder url="file://$MODULE_DIR$/consumer/build/libs" />
       <excludeFolder url="file://$MODULE_DIR$/consumer/build/resources" />
       <excludeFolder url="file://$MODULE_DIR$/consumer/build/tmp" />
-      <excludeFolder url="file://$MODULE_DIR$/consumer/build" />
+      <excludeFolder url="file://$MODULE_DIR$/consumer/build/test-results" />
     </content>
     <orderEntry type="jdk" jdkName="17" jdkType="JavaSDK" />
     <orderEntry type="sourceFolder" forTests="false" />

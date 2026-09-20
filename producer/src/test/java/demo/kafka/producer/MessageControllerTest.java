@@ -63,9 +63,7 @@ public class MessageControllerTest {
         JsonNode jsonNode = null;
 
        // Act & Assert
-        Assertions.assertThrows(NullPointerException.class, () -> {
-            messageController.sendMessage(jsonNode);
-        });
+        Assertions.assertThrows(NullPointerException.class, () -> messageController.sendMessage(jsonNode));
 
         // Assert
         Mockito.verifyNoInteractions(messageProducer);
