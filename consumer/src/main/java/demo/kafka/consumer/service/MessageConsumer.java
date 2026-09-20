@@ -183,6 +183,7 @@ public class MessageConsumer {
         return false;
     }
 
+    //TODO: Implement the processAndJoin method to handle stream joins between reservations and payments.
     private void processAndJoin(ConsumerRecord<String, JsonNode> record) {
         // Your core business logic goes here
 //        String key = record.key();
