@@ -17,8 +17,6 @@ public class ConsumerApplication {
     // Create a command line runner method to receive messages on application startup
     @Bean
     public CommandLineRunner commandLineRunner(StandardMessageConsumer standardMessageConsumer) {
-        return args -> {
-            standardMessageConsumer.consumeMessage();
-        };
+        return args -> standardMessageConsumer.consumeMessage();
     }
 }

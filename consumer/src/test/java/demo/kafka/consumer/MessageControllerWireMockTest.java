@@ -13,12 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.util.concurrent.ExecutionException;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 
-// The controller doesn't make HTTP requests—it just sends to Kafka. The WireMock tests don't apply here.
+// The controller doesn't make HTTP requests — it just sends to Kafka. The WireMock tests don't apply here.
 public class MessageControllerWireMockTest {
 
     @Mock
@@ -57,10 +58,10 @@ public class MessageControllerWireMockTest {
                         .withBody("{\"message\":\"value\"}")));
 
         // Act
-//        ResponseEntity<?> response = messageProducer.sendMessage(jsonNode);
+        ResponseEntity<?> response = messageProducer.sendMessage(jsonNode);
 
         // Assert
-//        assert response.getStatusCode() == HttpStatus.OK;
+        assert response.getStatusCode() == HttpStatus.OK;
         verify(postRequestedFor(urlEqualTo("/api/vi/message")));
     }
 
@@ -78,10 +79,10 @@ public class MessageControllerWireMockTest {
                         .withBody("Internal Server Error")));
 
         // Act
-//        ResponseEntity<?> response = messageProducer.sendMessage(jsonNode);
+        ResponseEntity<?> response = messageProducer.sendMessage(jsonNode);
 
         // Assert
-//        assert response.getStatusCode() == HttpStatus.INTERNAL_SERVER_ERROR;
+        assert response.getStatusCode() == HttpStatus.INTERNAL_SERVER_ERROR;
         verify(postRequestedFor(urlEqualTo("/api/vi/message")));
     }
 }

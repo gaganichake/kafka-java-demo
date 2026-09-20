@@ -14,8 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.concurrent.ExecutionException;
-
 @RestController
 @RequestMapping("/api/v1/messages")
 public class MessageController {
@@ -26,7 +24,7 @@ public class MessageController {
     MessageProducer messageProducer;
 
     @PostMapping(produces = "application/json", consumes = "application/json")
-    public ResponseEntity<JsonNode> sendMessage(@RequestBody JsonNode message) throws InterruptedException, ExecutionException {
+    public ResponseEntity<JsonNode> sendMessage(@RequestBody JsonNode message) {
 
         if(!validateUpstreamData(message)){
             return ResponseEntity.badRequest().body((new ErrorMessage("001", "Schema validation failed.")).toJsonNode());
@@ -36,23 +34,23 @@ public class MessageController {
     }
 
     @PostMapping(produces = "application/avro", consumes = "application/avro")
-    public ResponseEntity<JsonNode> sendMessage(@RequestBody Reservation reservation) throws InterruptedException, ExecutionException {
+    public ResponseEntity<JsonNode> sendMessage(@RequestBody Reservation reservation) {
 
         //TODO Convert Reservation to JsonNode
         JsonNode jsonNode = null;
-        validateUpstreamData(jsonNode);
+        validateData(jsonNode);
         messageProducer.sendWithTemplate(jsonNode, "test-topic");
         return ResponseEntity.ok(jsonNode);
     }
 
     // Validate upstream data
     private boolean validateUpstreamData(JsonNode jsonNode)  {
-        if(Conversion.validateSchema(jsonNode, log)){
-            // Now, add field validations here
-            //TODO
-            return true;
-        }
-        return false;
+        return Conversion.validateSchema(jsonNode, log) && validateData(jsonNode);
+    }
+
+    private boolean validateData(JsonNode jsonNode) {
+        // TODO add validations
+        return jsonNode.isObject();
     }
 
 }

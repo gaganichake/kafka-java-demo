@@ -16,8 +16,6 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import java.util.concurrent.ExecutionException;
-
 public class MessageControllerTest {
 
     @Mock
@@ -41,7 +39,7 @@ public class MessageControllerTest {
 
 //    @Disabled
     @Test
-    void testSendMessage_Success() throws InterruptedException, ExecutionException, JsonProcessingException {
+    void testSendMessage_Success() throws JsonProcessingException {
         // Arrange
         String jsonContent = "{\"message\":\"value\"}";
         JsonNode jsonNode = objectMapper.readTree(jsonContent);
