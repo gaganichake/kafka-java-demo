@@ -3,10 +3,13 @@ package demo.kafka.producer.util;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SpecVersion;
 import com.networknt.schema.ValidationMessage;
+import demo.kafka.models.Reservation;
 import org.slf4j.Logger;
 import org.springframework.core.io.ClassPathResource;
 
@@ -40,6 +43,52 @@ public class Conversion {
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Error converting String to Object", e);
         }
+    }
+
+    public static JsonNode reservationToJsonNode(Reservation reservation) {
+        ObjectNode json = objectMapper.createObjectNode();
+        json.put("reservationId", reservation.getReservationId());
+        json.put("eventId", reservation.getEventId());
+
+        if (reservation.getName() != null) {
+            ObjectNode name = json.putObject("name");
+            name.put("firstName", reservation.getName().getFirstName().toString());
+            if (reservation.getName().getMiddleName() != null) {
+                name.put("middleName", reservation.getName().getMiddleName().toString());
+            }
+            name.put("lastName", reservation.getName().getLastName().toString());
+        }
+
+        if (reservation.getAddress() != null) {
+            ObjectNode address = json.putObject("address");
+            address.put("line_1", reservation.getAddress().getLine1().toString());
+            if (reservation.getAddress().getLine2() != null) {
+                address.put("line_2", reservation.getAddress().getLine2().toString());
+            }
+            address.put("city", reservation.getAddress().getCity().toString());
+            address.put("stateCode", reservation.getAddress().getStateCode().toString());
+            address.put("zipCode", reservation.getAddress().getZipCode().toString());
+            address.put("countryCode", reservation.getAddress().getCountryCode().toString());
+        }
+
+        if (reservation.getEmail() != null) {
+            json.put("email", reservation.getEmail().getEmail().toString());
+        }
+        if (reservation.getPhone() != null) {
+            json.put("phone", reservation.getPhone().getPhone().toString());
+        }
+
+        if (reservation.getSites() != null) {
+            ArrayNode sites = json.putArray("sites");
+            reservation.getSites().forEach(site -> {
+                ObjectNode item = sites.addObject();
+                item.put("site", site.getSite().toString());
+                item.put("date", site.getDate().toString());
+                item.put("startTime", site.getStartTime());
+                item.put("endTime", site.getEndTime());
+            });
+        }
+        return json;
     }
 
     public static Boolean validateSchema(String json, Logger log) {

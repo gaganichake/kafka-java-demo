@@ -31,6 +31,11 @@ public class KafkaProducerConfig {
     }
 
     @Bean
+    public ReservationAvroHttpMessageConverter reservationAvroHttpMessageConverter() {
+        return new ReservationAvroHttpMessageConverter();
+    }
+
+    @Bean
     public ProducerFactory<String, JsonNode> producerFactory() {
         log.info("Creating Kafka Producer Factory");
         return new DefaultKafkaProducerFactory<>(getProducerConfigs());

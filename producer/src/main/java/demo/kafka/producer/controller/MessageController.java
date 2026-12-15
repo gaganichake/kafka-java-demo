@@ -35,10 +35,10 @@ public class MessageController {
 
     @PostMapping(produces = "application/avro", consumes = "application/avro")
     public ResponseEntity<JsonNode> sendMessage(@RequestBody Reservation reservation) {
-
-        //TODO Convert Reservation to JsonNode
-        JsonNode jsonNode = null;
-        validateData(jsonNode);
+        JsonNode jsonNode = Conversion.reservationToJsonNode(reservation);
+        if (!validateUpstreamData(jsonNode)) {
+            return ResponseEntity.badRequest().body((new ErrorMessage("001", "Schema validation failed.")).toJsonNode());
+        }
         messageProducer.sendWithTemplate(jsonNode, "test-topic");
         return ResponseEntity.ok(jsonNode);
     }
@@ -49,8 +49,9 @@ public class MessageController {
     }
 
     private boolean validateData(JsonNode jsonNode) {
-        // TODO add validations
-        return jsonNode.isObject();
+        return jsonNode != null && jsonNode.isObject()
+                && jsonNode.path("reservationId").asInt(-1) > 0
+                && jsonNode.path("eventId").asInt(-1) > 0;
     }
 
 }
