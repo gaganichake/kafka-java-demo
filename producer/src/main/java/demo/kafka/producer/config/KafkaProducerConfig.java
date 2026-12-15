@@ -15,6 +15,7 @@ import org.springframework.kafka.core.ProducerFactory;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @Configuration
 public class KafkaProducerConfig {
@@ -23,6 +24,8 @@ public class KafkaProducerConfig {
 
     @Autowired
     public KafkaProperties kafkaProperties;
+
+    private final String instanceId = generateInstanceId();
 
     @Bean
     public KafkaTemplate<String, JsonNode> kafkaTemplate(ProducerFactory<String, JsonNode> producerFactory) {
@@ -38,13 +41,14 @@ public class KafkaProducerConfig {
     @Bean
     public ProducerFactory<String, JsonNode> producerFactory() {
         log.info("Creating Kafka Producer Factory");
-        return new DefaultKafkaProducerFactory<>(getProducerConfigs());
+        DefaultKafkaProducerFactory<String, JsonNode> factory =
+                new DefaultKafkaProducerFactory<>(getProducerConfigs());
+        factory.setTransactionIdPrefix("producer-tx-" + instanceId + "-");
+        return factory;
     }
 
     public Map<String, Object> getProducerConfigs() {
         Map<String, Object> props = new HashMap<>(kafkaProperties.buildProducerProperties(null));
-        // Set hard-coded transaction id, only if you are running exactly one service instance.
-        props.put(ProducerConfig.TRANSACTIONAL_ID_CONFIG, "fixed-transaction_-id");
         log.info("Kafka Producer Configurations: {}", props);
         return props;
     }
@@ -55,7 +59,16 @@ public class KafkaProducerConfig {
     @Bean(name = "kafkaProducer")
     public KafkaProducer<String, JsonNode> createKafkaProducer() {
         log.info("Creating Kafka Producer");
-        return new KafkaProducer<>(getProducerConfigs());
+        Map<String, Object> props = new HashMap<>(getProducerConfigs());
+        props.put(ProducerConfig.TRANSACTIONAL_ID_CONFIG, "producer-tx-" + instanceId + "-0");
+        return new KafkaProducer<>(props);
+    }
+
+    private String generateInstanceId() {
+        String hostname = System.getenv("HOSTNAME");
+        return (hostname == null || hostname.isBlank())
+                ? UUID.randomUUID().toString()
+                : hostname;
     }
 
 }
