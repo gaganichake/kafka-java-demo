@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
-import java.net.URISyntaxException;
+import java.io.IOException;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 
@@ -25,12 +25,13 @@ public class MessageControllerWireMockTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        downStreamService = new DownstreamService();
         WireMockConfiguration wireMockConfig = WireMockConfiguration.wireMockConfig()
-                .bindAddress("localhost")
-                .port(8080);
+                .bindAddress("127.0.0.1")
+                .dynamicPort();
         wireMockServer = new WireMockServer(wireMockConfig);
         wireMockServer.start();
+        downStreamService = new DownstreamService(
+                "http://127.0.0.1:" + wireMockServer.port() + "/downstream/api/v1/message");
     }
 
     @AfterEach
@@ -39,13 +40,13 @@ public class MessageControllerWireMockTest {
     }
 
     @Test
-    void testSendMessage_Success() throws JsonProcessingException, URISyntaxException {
+    void testSendMessage_Success() throws JsonProcessingException, IOException {
         // Arrange
         String jsonContent = "{\"key\":\"value\"}";
         JsonNode jsonNode = objectMapper.readTree(jsonContent);
 
         // Simulate downstream call
-        stubFor(post(urlEqualTo("/downstream/api/v1/message"))
+        wireMockServer.stubFor(post(urlEqualTo("/downstream/api/v1/message"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withStatus(HttpStatus.OK.value())
@@ -57,18 +58,18 @@ public class MessageControllerWireMockTest {
         JsonNode response = downStreamService.downstreamData(jsonNode);
 
         // Assert
-        verify(postRequestedFor(urlEqualTo("/downstream/api/v1/message")));
+        wireMockServer.verify(postRequestedFor(urlEqualTo("/downstream/api/v1/message")));
         assert response != null && !response.get("transactionId").isNull();
     }
 
     @Test
-    void testSendMessage_Failure() throws JsonProcessingException, URISyntaxException {
+    void testSendMessage_Failure() throws JsonProcessingException {
         // Arrange
         String jsonContent = "{\"key\":\"value\"}";
         JsonNode jsonNode = objectMapper.readTree(jsonContent);
 
         // Simulate downstream call
-        stubFor(post(urlEqualTo("/downstream/api/v1/message"))
+        wireMockServer.stubFor(post(urlEqualTo("/downstream/api/v1/message"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withStatus(HttpStatus.INTERNAL_SERVER_ERROR.value())
@@ -77,10 +78,8 @@ public class MessageControllerWireMockTest {
                                 """)));
 
         // Act
-        JsonNode response = downStreamService.downstreamData(jsonNode);
-
-        // Assert
-        verify(postRequestedFor(urlEqualTo("/downstream/api/v1/message")));
-        assert response != null && response.get("transactionId").isNull();
+        org.junit.jupiter.api.Assertions.assertThrows(IOException.class,
+                () -> downStreamService.downstreamData(jsonNode));
+        wireMockServer.verify(postRequestedFor(urlEqualTo("/downstream/api/v1/message")));
     }
 }

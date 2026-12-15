@@ -17,6 +17,8 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Duration;
 
 // 1. Ordering Guarantees
@@ -74,6 +76,9 @@ public class MessageConsumer {
     @Autowired
     private StringRedisTemplate redisTemplate;
 
+    @Autowired
+    private DownstreamService downstreamService;
+
     // Choice 1, use KafkaListener
     // To replay a message in Apache Kafka when processing fails, you have two main apporaches:
     // Option 1 - Do not acknowledge the message:
@@ -95,7 +100,6 @@ public class MessageConsumer {
         // Applying Backpressure with Circuit Breaker for graceful failure handling of downstream service calls.
         // If the downstream service is unavailable, the circuit breaker will open and prevent further calls to the downstream service for a period of time.
         Boolean success = circuitBreakerFactory.create("downstreamServiceCircuitBreaker").run(() -> {
-            // Simulate a downstream service call that may fail
             processMessage(record, acknowledgment);
             return true;
         }, throwable -> {
@@ -115,18 +119,16 @@ public class MessageConsumer {
     }
     private void callDownstreamService(ConsumerRecord<String, JsonNode> record, Acknowledgment acknowledgment) {
         log.info("Sending message to downstream service: {}", record.value());
-        Boolean success = retryRegistry.retry("downstreamServiceRetry").executeSupplier(() -> {
-            // Simulate a downstream service call that may fail
-            if (Math.random() < 0.2) { // 20% chance of failure
-                throw new RuntimeException("Downstream service failed!");
+        JsonNode response = retryRegistry.retry("downstreamServiceRetry").executeSupplier(() -> {
+            try {
+                return downstreamService.downstreamData(record.value());
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
-            return true;
         });
 
-        if(success) {
-            log.info("Downstream service call was successful: {}", record.value());
-            acknowledgment.acknowledge();
-        }
+        log.info("Downstream service call was successful: {}, response: {}", record.value(), response);
+        acknowledgment.acknowledge();
     }
 
     // Validate upstream data

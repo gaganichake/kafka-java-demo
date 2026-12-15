@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.util.concurrent.TimeoutException;
 
@@ -58,6 +59,7 @@ public class Resilence4JConfiguration {
                 .waitDuration(Duration.ofSeconds(1)) // Wait duration between retry attempts
                 .retryExceptions(
                         IOException.class,
+                        UncheckedIOException.class,
                         TimeoutException.class
                 )
                 .ignoreExceptions(
