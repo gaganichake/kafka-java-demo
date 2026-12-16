@@ -1,5 +1,7 @@
 package demo.kafka.consumer;
 
+import demo.kafka.consumer.service.StandardMessageConsumer;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -11,8 +13,8 @@ public class ConsumerApplication {
     }
 
     // Uncomment to run the plain KafkaConsumer loop for single-container smoke testing.
-    // @Bean
-    // public CommandLineRunner commandLineRunner(StandardMessageConsumer standardMessageConsumer) {
-    //     return args -> standardMessageConsumer.consumeMessage();
-    // }
+    // @Bean //Uncommnet for bootstrap test
+    public CommandLineRunner commandLineRunner(StandardMessageConsumer standardMessageConsumer) {
+        return args -> standardMessageConsumer.consumeMessage();
+    }
 }
