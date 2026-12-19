@@ -32,7 +32,7 @@ spring:
         spring.json.value.default.type: com.fasterxml.jackson.databind.JsonNode
       # Spring Kafka listener container factory configuration
     listener:
-      concurrency: 3 # Assuming minimum 3 partitions exist, set initial number of concurrent threads to process messages (What concurrency you need?: 1 thread per partition * 3 partitions * 3 containers from same consumer group id = 9 consumers can handle 9 partitions.)
+      concurrency: 3 # Assuming minimum 3 partitions exist, set initial number of concurrent threads to process messages (What concurrency you need?: 9 partitions needs 9 consumers. We have 3 containers of the same consumer in the same group. So setup concurrency to 3 per container, so 9 consumers threads can handle 9 partitions.)
       ack-mode: manual # Set acknowledgment mode to manual to allow explicit control over offset commits
     producer:
       bootstrap-servers: localhost:9092 # For non-docker single node.

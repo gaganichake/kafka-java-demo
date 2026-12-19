@@ -49,7 +49,7 @@ public class Conversion {
     public static Boolean validateSchema(JsonNode jsonNode, Logger log) {
         JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012);
         // 1. Load the schema file from the classpath
-        try (InputStream schemaStream = new ClassPathResource("schema.json").getInputStream()) {
+        try (InputStream schemaStream = new ClassPathResource("reservation.json").getInputStream()) {
 
             // 2. Pass the InputStream directly to the factory
             JsonSchema schema = factory.getSchema(schemaStream);
