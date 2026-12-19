@@ -60,7 +60,7 @@ spring:
     redis:
       host: localhost
       port: 6379
-downstream:
-  url: ${DOWNSTREAM_URL:http://localhost:8080/downstream/api/v1/message}
+reservation:
+  url: ${RESERVATION_URL:http://localhost:8080/api/reservation}
 server:
   port: ${SERVER_PORT:8081}

@@ -42,20 +42,20 @@ public class Resilence4JConfiguration {
         log.info("Resilience4J Circuit Breaker Configuration: {}", circuitBreakerConfig);
 
         TimeLimiterConfig timeLimiterConfig = TimeLimiterConfig.custom()
-                .timeoutDuration(java.time.Duration.ofSeconds(2)) // Timeout duration for the call
+                .timeoutDuration(java.time.Duration.ofSeconds(10)) // Must exceed the retry budget: 3 attempts x 2s HTTP timeout + 2 x 1s wait = 8s
                 .build();
         log.info("Resilience4J TimeLimiter Configuration: {}", timeLimiterConfig);
 
         return factory -> factory.configure(builder -> builder
                 .circuitBreakerConfig(circuitBreakerConfig)
-                .timeLimiterConfig(timeLimiterConfig), "myCircuitBreaker");
+                .timeLimiterConfig(timeLimiterConfig), "downstreamServiceCircuitBreaker"); // Must match the id used in MessageConsumer
     }
 
     @Bean
     public RetryRegistry retryRegistry() {
 
         RetryConfig retryConfig = RetryConfig.custom()
-                .maxAttempts(3) // Maximum number of retry attempts (Default 3). Note that Kafka Listner will also retry 10 times, making total 30 retry attempts.
+                .maxAttempts(3) // Maximum number of retry attempts (Default 3). Note that Kafka Listener will also retry 10 times, making total 30 retry attempts.
                 .waitDuration(Duration.ofSeconds(1)) // Wait duration between retry attempts
                 .retryExceptions(
                         IOException.class,

@@ -65,7 +65,7 @@ public class MessageConsumer {
     @Autowired
     RetryRegistry retryRegistry;
 
-    // Use for downstream servicef call to handle communication failures.
+    // Use for downstream service call to handle communication failures.
     @Autowired
     Resilience4JCircuitBreakerFactory circuitBreakerFactory;
 
@@ -77,7 +77,7 @@ public class MessageConsumer {
     private StringRedisTemplate redisTemplate;
 
     @Autowired
-    private DownstreamService downstreamService;
+    private ReservationService reservationService;
 
     // Choice 1, use KafkaListener
     // To replay a message in Apache Kafka when processing fails, you have two main apporaches:
@@ -95,7 +95,11 @@ public class MessageConsumer {
             topics = "${spring.kafka.topic.name}")
     public void receiveMessage(ConsumerRecord<String, JsonNode> record, Acknowledgment acknowledgment) {
 
-        if(skipDuplicate(record)) return; // Skip duplicate processing safely;
+        if (skipDuplicate(record)) {
+            // Already processed: commit the offset so the duplicate is not redelivered and does not leave lag behind.
+            acknowledgment.acknowledge();
+            return;
+        }
 
         // Applying Backpressure with Circuit Breaker for graceful failure handling of downstream service calls.
         // If the downstream service is unavailable, the circuit breaker will open and prevent further calls to the downstream service for a period of time.
@@ -115,19 +119,19 @@ public class MessageConsumer {
     private void processMessage(ConsumerRecord<String, JsonNode> record, Acknowledgment acknowledgment) {
         validateUpstreamData(record);
         processAndJoin(record);
-        callDownstreamService(record, acknowledgment);
+        callReservationService(record, acknowledgment);
     }
-    private void callDownstreamService(ConsumerRecord<String, JsonNode> record, Acknowledgment acknowledgment) {
-        log.info("Sending message to downstream service: {}", record.value());
+    private void callReservationService(ConsumerRecord<String, JsonNode> record, Acknowledgment acknowledgment) {
+        log.info("Sending message to Reservation service: {}", record.value());
         JsonNode response = retryRegistry.retry("downstreamServiceRetry").executeSupplier(() -> {
             try {
-                return downstreamService.downstreamData(record.value());
+                return reservationService.saveReservation(record.value());
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
         });
 
-        log.info("Downstream service call was successful: {}, response: {}", record.value(), response);
+        log.info("Reservation service call was successful: {}, response: {}", record.value(), response);
         acknowledgment.acknowledge();
     }
 
@@ -175,7 +179,7 @@ public class MessageConsumer {
 
         // Check and set an idempotency key atomically with a 24-hour expiration window
         Boolean isNewClaim = redisTemplate.opsForValue().setIfAbsent(
-                reservationId.asText(), "processed", Duration.ofHours(24)
+                reservationId.asText(), "duplicate reservation id", Duration.ofHours(24)
         );
 
         if (Boolean.FALSE.equals(isNewClaim)) {

@@ -1,7 +1,11 @@
 package demo.kafka.consumer.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import demo.kafka.consumer.util.Conversion;
+import demo.kafka.consumer.util.ReservationAvroMapper;
+import org.apache.hc.core5.http.Header;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -18,17 +22,17 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 
 @Service
-public class DownstreamService {
+public class ReservationService {
 
-    private static final Logger log = LoggerFactory.getLogger(DownstreamService.class);
-    private final String downstreamUrl;
+    private static final Logger log = LoggerFactory.getLogger(ReservationService.class);
+    private final String reservationServiceUrl;
 
-    public DownstreamService(
-            @Value("${downstream.url:http://localhost:8080/downstream/api/v1/message}") String downstreamUrl) {
-        this.downstreamUrl = downstreamUrl;
+    public ReservationService(
+            @Value("${reservation.url:http://localhost:8080/api/reservation}") String reservationUrl) {
+        this.reservationServiceUrl = reservationUrl;
     }
 
-    public JsonNode downstreamData(JsonNode jsonNode) throws IOException {
+    public JsonNode saveReservation(JsonNode jsonNode) throws IOException {
         RequestConfig requestConfig = RequestConfig.custom()
                 .setConnectTimeout(Timeout.ofSeconds(2))
                 .setConnectionRequestTimeout(Timeout.ofSeconds(2))
@@ -38,9 +42,10 @@ public class DownstreamService {
         try (CloseableHttpClient client = HttpClients.custom()
                 .setDefaultRequestConfig(requestConfig)
                 .build()) {
-            HttpPost request = new HttpPost(downstreamUrl);
+            HttpPost request = new HttpPost(reservationServiceUrl);
+            // The reservation service decodes the body with Avro's JSON decoder.
             request.setEntity(new StringEntity(
-                    jsonNode.toString(),
+                    ReservationAvroMapper.toAvroJson(jsonNode),
                     ContentType.APPLICATION_JSON));
 
             return client.execute(request, response -> {
@@ -48,20 +53,27 @@ public class DownstreamService {
                         ? ""
                         : EntityUtils.toString(response.getEntity());
                 if (response.getCode() < 200 || response.getCode() >= 300) {
-                    throw new IOException("Downstream service returned HTTP " + response.getCode());
+                    throw new IOException("Reservation service returned HTTP " + response.getCode());
                 }
                 if (responseBody.isBlank()) {
-                    throw new IOException("Downstream service returned an empty response");
+                    // e.g. 201 Created with only a Location header
+                    ObjectNode result = JsonNodeFactory.instance.objectNode();
+                    result.put("status", response.getCode());
+                    Header location = response.getFirstHeader("Location");
+                    if (location != null) {
+                        result.put("location", location.getValue());
+                    }
+                    return result;
                 }
 
                 try {
                     return Conversion.toJsonNode(responseBody);
                 } catch (RuntimeException e) {
-                    throw new IOException("Downstream service returned invalid JSON", e);
+                    throw new IOException("Reservation service returned invalid JSON", e);
                 }
             });
         } catch (IOException e) {
-            log.error("Error processing downstream data", e);
+            log.error("Error processing Reservation data", e);
             throw e;
         }
     }
