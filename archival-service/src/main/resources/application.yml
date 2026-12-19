@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: archival-service
+    version: 1.0.0
+  kafka:
+    topic:
+      name: test-topic
+    # Consumer factory configuration
+    consumer:
+      bootstrap-servers: localhost:9092 # For non-docker single node.
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer wraps the JsonDeserializer: a value that is not JSON goes to the dead letter topic
+      # instead of failing on every poll and blocking its partition.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      auto-offset-reset: earliest # A new archive starts from the beginning of the topic
+      enable-auto-commit: false # Offsets are committed manually, after the message is archived
+      isolation-level: read_committed # Only read messages from committed producer transactions
+      # Every consumer group gets its own copy of every message. group-A sends reservations to the
+      # reservation service; this group (group-B) archives them.
+      group-id: group-B
+      client-id: B1
+      properties:
+        max.poll.records: 500
+        session.timeout.ms: 10000
+        heartbeat.interval.ms: 3000
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "*"
+        spring.json.value.default.type: com.fasterxml.jackson.databind.JsonNode
+    listener:
+      concurrency: 3 # Threads per instance. One thread per partition at most; the topic has 9 partitions.
+      ack-mode: manual # Commit the offset only after the message is archived
+    # Producer for the dead letter topic
+    producer:
+      bootstrap-servers: localhost:9092 # For non-docker single node.
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+  # H2 database. The archive is a file, so it survives restarts.
+  # Console: http://localhost:8084/h2-console (JDBC URL as below, user sa, empty password)
+  datasource:
+    url: ${ARCHIVE_DB_URL:jdbc:h2:file:./data/archive}
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update # Creates the reservations table, keeps existing rows
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      settings:
+        # The console can run arbitrary SQL: by default only localhost may open it. Compose enables remote access
+        # because the request comes through the Docker network, and publishes the port on 127.0.0.1 only.
+        web-allow-others: ${H2_CONSOLE_ALLOW_OTHERS:false}
+archival:
+  dlq-topic: archival-dlq-topic
+server:
+  port: ${SERVER_PORT:8084} # The consumer uses 8081 and the producers 8082/8083
